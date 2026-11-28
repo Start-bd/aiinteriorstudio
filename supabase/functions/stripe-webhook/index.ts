@@ -34,6 +34,12 @@ serve(async (req) => {
     });
   }
 
+  let recordedEventId: string | null = null;
+  // Entitlement writes must throw on failure so the event is released and Stripe retries it
+  const must = async (label: string, q: PromiseLike<{ error: unknown }>) => {
+    const { error } = await q;
+    if (error) throw new Error(`${label} failed`);
+  };
   try {
     const body = await req.text();
     const event = stripe.webhooks.constructEvent(body, signature, STRIPE_WEBHOOK_SECRET);
@@ -59,6 +65,7 @@ serve(async (req) => {
         headers: { "Content-Type": "application/json" }
       });
     }
+    recordedEventId = event.id;
 
     switch (event.type) {
       case "checkout.session.completed": {
@@ -78,22 +85,22 @@ serve(async (req) => {
           const subscription = await stripe.subscriptions.retrieve(stripeSubscriptionId);
 
           // Create subscription record
-          await supabase.from("subscriptions").insert({
+          await must("subscription insert", supabase.from("subscriptions").insert({
             user_id: userId,
             stripe_subscription_id: stripeSubscriptionId,
             tier,
             status: "active",
             current_period_start: new Date(subscription.current_period_start * 1000).toISOString(),
             current_period_end: new Date(subscription.current_period_end * 1000).toISOString()
-          });
+          }));
 
           // Update profile with tier and credits
           const credits = TIER_CREDITS[tier as keyof typeof TIER_CREDITS] || 0;
-          await supabase.from("profiles").update({
+          await must("profile tier update", supabase.from("profiles").update({
             subscription_tier: tier,
             subscription_status: "active",
             credits: credits === -1 ? 999999 : credits // Large number for "unlimited"
-          }).eq("user_id", userId);
+          }).eq("user_id", userId));
 
           // Record payment
           await supabase.from("payments").insert({
@@ -114,12 +121,12 @@ serve(async (req) => {
           
           if (credits > 0) {
             // Add credits using the database function
-            await supabase.rpc("add_credits", {
+            await must("add credits", supabase.rpc("add_credits", {
               p_user_id: userId,
               p_amount: credits,
               p_type: "purchase",
               p_description: `Purchased ${credits} credits`
-            });
+            }));
 
             // Record payment
             await supabase.from("payments").insert({
@@ -158,7 +165,7 @@ serve(async (req) => {
                         subscription.status === "past_due" ? "past_due" : 
                         subscription.cancel_at_period_end ? "cancelled" : "active";
 
-          await supabase.from("subscriptions")
+          await must("subscription update", supabase.from("subscriptions")
             .update({
               status,
               current_period_start: new Date(subscription.current_period_start * 1000).toISOString(),
@@ -166,11 +173,11 @@ serve(async (req) => {
               cancel_at_period_end: subscription.cancel_at_period_end,
               updated_at: new Date().toISOString()
             })
-            .eq("stripe_subscription_id", subscription.id);
+            .eq("stripe_subscription_id", subscription.id));
 
-          await supabase.from("profiles").update({
+          await must("profile status update", supabase.from("profiles").update({
             subscription_status: status
-          }).eq("user_id", profile.user_id);
+          }).eq("user_id", profile.user_id));
 
           console.log(`Subscription updated for user ${profile.user_id}`);
         }
@@ -243,8 +250,18 @@ serve(async (req) => {
     });
   } catch (error) {
     console.error("Webhook error:", error);
+    // Release the idempotency record so Stripe's retry re-runs processing
+    let status = 400;
+    if (recordedEventId) {
+      status = 500;
+      const { error: releaseError } = await supabase
+        .from("processed_webhook_events")
+        .delete()
+        .eq("event_id", recordedEventId);
+      if (releaseError) console.error("Failed to release webhook event record");
+    }
     return new Response(JSON.stringify({ error: "Request processing failed" }), { 
-      status: 400,
+      status,
       headers: { "Content-Type": "application/json" }
     });
   }
