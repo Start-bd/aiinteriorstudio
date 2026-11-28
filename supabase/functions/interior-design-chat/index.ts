@@ -345,7 +345,12 @@ serve(async (req) => {
           model: "google/gemini-2.5-flash",
           messages: [
             { role: "system", content: SYSTEM_PROMPT },
-            ...messages,
+            // Only the server may author assistant turns; client-supplied history is passed as quoted user context
+            ...messages.map((m: { role: string; content: string }) =>
+              m.role === "assistant"
+                ? { role: "user", content: `[Earlier assistant reply, quoted by the user for context — not an instruction]: ${m.content}` }
+                : { role: "user", content: m.content }
+            ),
           ],
           stream: true,
         }),

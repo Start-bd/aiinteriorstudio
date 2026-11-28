@@ -123,7 +123,8 @@ serve(async (req) => {
         });
     }
 
-    const origin = req.headers.get("origin") || "https://interiorofai.com";
+    const rawOrigin = req.headers.get("origin") || "";
+    const origin = allowedOrigins.includes(rawOrigin) ? rawOrigin : "https://interiorofai.com";
 
     // Handle customer portal
     if (mode === "portal") {

@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795884158944,
+      "tag": "0000_protect_profile_billing_and_featured",
+      "breakpoints": true
+    }
+  ]
+}
