@@ -45,12 +45,13 @@ const LazyFallback = () => (
   </div>
 );
 
-// Initialize GA4 on mount (script will load asynchronously)
-useEffect(() => {
-  initGA4();
-}, []);
+const App = () => {
+  // Initialize GA4 on mount (script will load asynchronously)
+  useEffect(() => {
+    initGA4();
+  }, []);
 
-const App = () => (
+  return (
   <ErrorBoundary>
     <HelmetProvider>
       <QueryClientProvider client={queryClient}>
@@ -94,6 +95,7 @@ const App = () => (
       </QueryClientProvider>
     </HelmetProvider>
   </ErrorBoundary>
-);
+  );
+};
 
 export default App;
