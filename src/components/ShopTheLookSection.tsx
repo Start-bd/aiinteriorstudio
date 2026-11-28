@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Heart, Lamp, Rug, Painting, Lightbulb, ShoppingBag } from "lucide-react";
+import { ArrowRight, Heart, Lamp, LayoutGrid as Rug, Frame as Painting, Lightbulb, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Helmet } from "react-helmet-async";
 import Header from "@/components/Header";

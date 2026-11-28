@@ -1,7 +1,9 @@
 import { Helmet } from "react-helmet-async";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import NotFound from "./NotFound";
+import { Button } from "@/components/ui/button";
 import { ArrowRight, Lightbulb, Image, Wand2, Sparkles } from "lucide-react";
 
 const roomData = {
@@ -101,9 +103,11 @@ const categoryPages: Array<{
   },
 ];
 
-const RoomCategoryPage = ({ slug }: { slug: string }) => {
+const RoomCategoryPage = () => {
+  const { slug = "" } = useParams<{ slug: string }>();
   const data = roomData[slug as keyof typeof roomData];
   const content = roomContent[slug as keyof typeof roomContent];
+  if (!data || !content) return <NotFound />;
 
   return (
     <>
