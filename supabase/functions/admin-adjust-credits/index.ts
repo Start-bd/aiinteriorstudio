@@ -90,6 +90,13 @@ serve(async (req) => {
       );
     }
 
+    if (target_user_id === user.id) {
+      return new Response(
+        JSON.stringify({ error: "Admins cannot adjust their own credits" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     if (!["add", "subtract", "set"].includes(operation)) {
       return new Response(
         JSON.stringify({ error: "Invalid operation: must be 'add', 'subtract', or 'set'" }),
