@@ -1070,6 +1070,10 @@ export type Database = {
         Args: { p_generation_id: string; p_stat_type: string }
         Returns: undefined
       }
+      increment_rate_limit: {
+        Args: { p_endpoint: string; p_user_id: string; p_window_start: string }
+        Returns: number
+      }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       purge_old_suspicious_logs: { Args: never; Returns: number }
     }

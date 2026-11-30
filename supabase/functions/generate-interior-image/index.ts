@@ -32,58 +32,19 @@ async function checkRateLimit(
   endpoint: string
 ): Promise<{ allowed: boolean; remaining: number }> {
   const windowStart = new Date(Math.floor(Date.now() / RATE_LIMIT_WINDOW_MS) * RATE_LIMIT_WINDOW_MS);
-  
-  // Try to upsert the rate limit record
-  const { data, error } = await supabase
-    .from('rate_limits')
-    .upsert(
-      {
-        user_id: userId,
-        endpoint,
-        window_start: windowStart.toISOString(),
-        request_count: 1,
-      },
-      {
-        onConflict: 'user_id,endpoint,window_start',
-        ignoreDuplicates: false,
-      }
-    )
-    .select('request_count')
-    .single();
-
-  if (error) {
-    // If upsert failed, try to increment existing record
-    const { data: existing } = await supabase
-      .from('rate_limits')
-      .select('request_count')
-      .eq('user_id', userId)
-      .eq('endpoint', endpoint)
-      .eq('window_start', windowStart.toISOString())
-      .single();
-
-    if (existing) {
-      const newCount = existing.request_count + 1;
-      await supabase
-        .from('rate_limits')
-        .update({ request_count: newCount })
-        .eq('user_id', userId)
-        .eq('endpoint', endpoint)
-        .eq('window_start', windowStart.toISOString());
-
-      return {
-        allowed: newCount <= MAX_REQUESTS_PER_WINDOW,
-        remaining: Math.max(0, MAX_REQUESTS_PER_WINDOW - newCount),
-      };
-    }
-    
-    // If no record exists, allow the request (first request in window)
-    return { allowed: true, remaining: MAX_REQUESTS_PER_WINDOW - 1 };
+  const { data, error } = await supabase.rpc('increment_rate_limit', {
+    p_user_id: userId,
+    p_endpoint: endpoint,
+    p_window_start: windowStart.toISOString(),
+  });
+  if (error || typeof data !== 'number') {
+    // Fail closed: never allow paid requests when the limiter cannot count them
+    console.error('Rate limit check failed');
+    return { allowed: false, remaining: 0 };
   }
-
-  const count = data?.request_count || 1;
   return {
-    allowed: count <= MAX_REQUESTS_PER_WINDOW,
-    remaining: Math.max(0, MAX_REQUESTS_PER_WINDOW - count),
+    allowed: data <= MAX_REQUESTS_PER_WINDOW,
+    remaining: Math.max(0, MAX_REQUESTS_PER_WINDOW - data),
   };
 }
 
@@ -170,7 +131,6 @@ function validatePrompt(prompt: unknown): { valid: boolean; error?: string; sani
   if (injectionCheck.suspicious) {
     console.warn("SECURITY: Potential prompt injection detected:", {
       patterns: injectionCheck.patterns,
-      promptPreview: trimmed.substring(0, 100) + '...',
     });
   }
   
