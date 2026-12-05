@@ -23,6 +23,7 @@ export type Database = {
           id: string
           target_user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action_type: string
           admin_user_id: string
@@ -49,6 +50,7 @@ export type Database = {
           image_id: string
           position: number
         }
+        ComputedFields: never
         Insert: {
           collection_id: string
           created_at?: string
@@ -99,6 +101,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cover_image_id?: string | null
           created_at?: string
@@ -150,6 +153,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           balance_after: number
@@ -224,6 +228,7 @@ export type Database = {
           image_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -267,6 +272,7 @@ export type Database = {
           user_id: string | null
           views_count: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           downloads_count?: number | null
@@ -302,6 +308,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           generation_id: string
@@ -352,6 +359,7 @@ export type Database = {
           id: string
           source: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -384,6 +392,7 @@ export type Database = {
           transaction_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           bkash_payment_id?: string | null
@@ -442,6 +451,7 @@ export type Database = {
           event_type: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_id: string
@@ -476,6 +486,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -540,6 +551,7 @@ export type Database = {
           user_id: string
           window_start: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           endpoint: string
@@ -568,6 +580,7 @@ export type Database = {
           referrer_id: string
           status: string | null
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string | null
@@ -626,6 +639,7 @@ export type Database = {
           name: string
           sort_order: number | null
         }
+        ComputedFields: never
         Insert: {
           display_name: string
           icon?: string | null
@@ -658,6 +672,7 @@ export type Database = {
           sort_order: number | null
           thumbnail_url: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description?: string | null
@@ -701,6 +716,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cancel_at_period_end?: boolean | null
           cancelled_at?: string | null
@@ -760,6 +776,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -796,6 +813,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -820,6 +838,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           granted_by?: string | null
@@ -851,6 +870,7 @@ export type Database = {
           style: string | null
           views_count: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           downloads_count?: number | null
@@ -890,6 +910,7 @@ export type Database = {
           status: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount?: number | null
           completed_at?: string | null
@@ -951,6 +972,7 @@ export type Database = {
           updated_at: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string | null
@@ -1018,6 +1040,7 @@ export type Database = {
           sort_order: number | null
           thumbnail_url: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description?: string | null
@@ -1058,7 +1081,10 @@ export type Database = {
         Args: { p_amount: number; p_generation_id?: string; p_user_id: string }
         Returns: boolean
       }
-      generate_share_token: { Args: never; Returns: string }
+      generate_share_token: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1075,7 +1101,10 @@ export type Database = {
         Returns: number
       }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
-      purge_old_suspicious_logs: { Args: never; Returns: number }
+      purge_old_suspicious_logs: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"
