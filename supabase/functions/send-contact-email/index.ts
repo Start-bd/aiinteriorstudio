@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 
@@ -105,7 +106,38 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
-    const subjectLabel = subjectLabels[subject] || subject;
+    if (!Object.prototype.hasOwnProperty.call(subjectLabels, subject)) {
+      return new Response(JSON.stringify({ error: "Invalid subject" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
+    const subjectLabel = subjectLabels[subject];
+
+    // Only send a confirmation copy when the caller is signed in and the
+    // address is their own verified account email. Anonymous callers could
+    // otherwise make us email arbitrary people.
+    let sendConfirmation = false;
+    const authHeader = req.headers.get("Authorization") || "";
+    if (authHeader.startsWith("Bearer ")) {
+      try {
+        const sb = createClient(
+          Deno.env.get("SUPABASE_URL")!,
+          Deno.env.get("SUPABASE_ANON_KEY")!,
+          { global: { headers: { Authorization: authHeader } } },
+        );
+        const { data } = await sb.auth.getUser();
+        const u = data?.user;
+        if (
+          u?.email && u.email_confirmed_at &&
+          u.email.toLowerCase() === String(email).toLowerCase()
+        ) {
+          sendConfirmation = true;
+        }
+      } catch (_) {
+        sendConfirmation = false;
+      }
+    }
 
     // Sanitize user inputs for HTML email
     const safeName = escapeHtml(name);
@@ -165,7 +197,8 @@ const handler = async (req: Request): Promise<Response> => {
 
     console.log("Support notification sent successfully");
 
-    // Send confirmation email to the user
+    // Send confirmation email to the user (verified owner only, no echoed content)
+    if (sendConfirmation) {
     const confirmController = new AbortController();
     const confirmTimeoutId = setTimeout(() => confirmController.abort(), 15000);
     try {
@@ -181,12 +214,10 @@ const handler = async (req: Request): Promise<Response> => {
           subject: "We received your message - Interior of AI",
           html: `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-              <h2 style="color: #b8860b;">Thank you for contacting us, ${safeName}!</h2>
+              <h2 style="color: #b8860b;">Thank you for contacting us!</h2>
               <p>We have received your message and our team will get back to you within 24-48 hours.</p>
               <div style="background: #f5f5f5; padding: 20px; border-radius: 8px; margin: 20px 0;">
                 <p><strong>Subject:</strong> ${safeSubjectLabel}</p>
-                <p><strong>Your message:</strong></p>
-                <p style="white-space: pre-wrap; color: #555;">${safeMessage}</p>
               </div>
               <p>In the meantime, feel free to explore our AI interior design tools at <a href="https://interiorofai.com" style="color: #b8860b;">interiorofai.com</a>.</p>
               <hr style="border: none; border-top: 1px solid #ddd; margin: 30px 0;">
@@ -209,6 +240,7 @@ const handler = async (req: Request): Promise<Response> => {
       console.error("Confirmation email fetch failed:", fetchErr);
     }
     clearTimeout(confirmTimeoutId);
+    }
 
     return new Response(
       JSON.stringify({ success: true, message: "Emails sent successfully" }),
